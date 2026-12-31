@@ -2,6 +2,7 @@
 
 use Anomaly\ConfigurationModule\Configuration\Contract\ConfigurationRepositoryInterface;
 use Anomaly\DashboardModule\Widget\Contract\WidgetInterface;
+use Anomaly\XmlFeedWidgetExtension\Support\SafeFeedFetcher;
 
 /**
  * Class FetchCurlContent
@@ -42,14 +43,15 @@ class FetchCurlContent
         // Let Laravel cache everything.
         $rss->enable_cache(false);
 
-        // Hard-code this for now.
-        $rss->set_feed_url(
-            $configuration->value(
-                'anomaly.extension.xml_feed_widget::url',
-                $this->widget->getId(),
-                'http://pyrocms.com/posts/rss.xml'
-            )
+        $url = (string) $configuration->value(
+            'anomaly.extension.xml_feed_widget::url',
+            $this->widget->getId(),
+            'https://pyrocms.com/posts/rss.xml'
         );
+
+        $fetcher = new SafeFeedFetcher();
+
+        $rss->set_raw_data($fetcher->fetchViaCurl($url));
 
         // Make the request.
         $rss->init();
